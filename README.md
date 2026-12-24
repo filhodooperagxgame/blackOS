@@ -30,5 +30,6 @@ Mini-OS para relógio ESP32 — por enquanto simulado no Wokwi.
 
 - Velocidade do som: `VELOCIDADE` em `blackOS.ino` (1.0 = original, 1.5 = 50% mais rápido)
 - Fuso do relógio: `FUSO_HORAS` (padrão -3, Brasil); a hora inicial vem do `__TIME__` da compilação
+- Fonte: `FreeSansBold*` da Adafruit GFX (`<Fonts/FreeSansBoldXXpt7b.h>`); dá pra trocar por `FreeSans`, `FreeMono`, `Org_01`, `Picopixel` etc.
 - Swipe não responde: tente `TOUCH_INVERT_X` / `TOUCH_INVERT_Y` como `true`
 - Clima (27°) e BPM (68) são valores fixos de vitrine: não há sensores no Wokwi
