@@ -1,4 +1,4 @@
-// blackOS v0.2 - boot + tela de bloqueio
+// blackOS v0.2 - boot + tela de bloqueio (fontes FreeSansBold)
 // Wokwi: ESP32 DevKit v4 + ILI9341 240x320 (SPI) + touch FT6206 (I2C) + buzzer
 // Pinos: CS 27, DC 26, RST 25, SCK 18, MOSI 23 | touch SDA 21, SCL 22 | buzzer 4
 // Libs: Adafruit GFX, Adafruit ILI9341, Adafruit BusIO, Adafruit FT6206
@@ -8,6 +8,10 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
 #include <Adafruit_FT6206.h>
+#include <Fonts/FreeSansBold24pt7b.h>
+#include <Fonts/FreeSansBold18pt7b.h>
+#include <Fonts/FreeSansBold12pt7b.h>
+#include <Fonts/FreeSansBold9pt7b.h>
 
 Adafruit_ILI9341 tft(27, 26, 25);   // CS, DC, RST
 Adafruit_FT6206 ts;                 // touch capacitivo (I2C)
@@ -52,6 +56,19 @@ const char *MES_EN[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
 enum Tela { TELA_BLOQUEIO, TELA_HOME };
 Tela tela = TELA_BLOQUEIO;
 bool temTouch = false;
+
+// ---------------- texto com fonte custom ----------------
+// ancora: 0 = esquerda, 1 = centro, 2 = direita; y = linha de base
+void texto(const char *s, int x, int y, int ancora, const GFXfont *f, uint16_t cor) {
+  tft.setFont(f);
+  tft.setTextSize(1);
+  int16_t bx, by, bw, bh;
+  tft.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
+  int px = (ancora == 1) ? (x - bw / 2 - bx) : ((ancora == 2) ? (x - bw - bx) : (x - bx));
+  tft.setCursor(px, y);
+  tft.setTextColor(cor);
+  tft.print(s);
+}
 
 // ---------------- utils ----------------
 int diasNoMes(int m, int a) {
@@ -113,6 +130,7 @@ void avancaRelogio() {
 
 // ---------------- boot ----------------
 void letra(int i, int dy) {
+  tft.setFont(NULL);
   tft.setTextSize(4);
   tft.setTextColor(ILI9341_WHITE);
   tft.setCursor(WORD_X + i * CELL, WORD_Y + dy);
@@ -158,69 +176,54 @@ void anelCarregando(unsigned long duracao) {
 void desenhaDataLock() {
   char b[16];
   snprintf(b, sizeof(b), "%s %02d", DOW[diaSemana()], dia);
-  int w = strlen(b) * 12;
-  tft.setTextSize(2);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(240 - 16 - w, 20);
-  tft.print(b);
+  tft.fillRect(122, 18, 118, 28, ILI9341_BLACK);
+  texto(b, 226, 40, 2, &FreeSansBold12pt7b, ILI9341_WHITE);
 }
 
 void desenhaHoraLock() {
   char b[6];
   snprintf(b, sizeof(b), "%02d:%02d", hora, minuto);
-  tft.setTextSize(7);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(15, 46);
-  tft.print(b);
+  tft.fillRect(104, 60, 136, 48, ILI9341_BLACK);
+  texto(b, 228, 102, 2, &FreeSansBold24pt7b, ILI9341_WHITE);
 }
 
 void desenhaClima() {
   // sol com raios
-  const int sx = 34, sy = 128, sr = 7;
+  const int sx = 52, sy = 84, sr = 8;
   tft.drawCircle(sx, sy, sr, ILI9341_WHITE);
   for (int i = 0; i < 8; i++) {
     float a = i * 45 * DEG_TO_RAD;
-    tft.drawLine(sx + (int)(cos(a) * 10), sy + (int)(sin(a) * 10),
-                 sx + (int)(cos(a) * 13), sy + (int)(sin(a) * 13), ILI9341_WHITE);
+    tft.drawLine(sx + (int)(cos(a) * 11), sy + (int)(sin(a) * 11),
+                 sx + (int)(cos(a) * 15), sy + (int)(sin(a) * 15), ILI9341_WHITE);
   }
   // nuvem por cima
-  tft.fillCircle(30, 147, 8, ILI9341_WHITE);
-  tft.fillCircle(44, 145, 10, ILI9341_WHITE);
-  tft.fillRect(22, 147, 32, 8, ILI9341_WHITE);
-  // temperatura (valor fixo: Wokwi nao tem sensor)
-  tft.setTextSize(3);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(76, 126);
-  tft.print(27);
-  tft.drawCircle(76 + 2 * 18 + 5, 132, 3, ILI9341_WHITE);  // grau
+  tft.fillCircle(46, 99, 8, ILI9341_WHITE);
+  tft.fillCircle(60, 97, 10, ILI9341_WHITE);
+  tft.fillRect(38, 99, 34, 9, ILI9341_WHITE);
 }
 
 void desenhaBpm() {
-  tft.setTextSize(2);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(18, 170);
-  tft.print("68 BPM, 2 MIN AGO");
+  texto("68 BPM, 2 MIN AGO", 22, 140, 0, &FreeSansBold9pt7b, ILI9341_WHITE);
 
   // grade + rotulos (grafico decorativo: sem sensor de batimento)
   uint16_t grade = tft.color565(45, 45, 45);
-  for (int x = 64; x <= 208; x += 24) tft.drawLine(x, 194, x, 236, grade);
-  for (int y = 194; y <= 236; y += 14) tft.drawLine(64, y, 208, y, grade);
-  tft.setTextSize(1);
-  tft.setTextColor(tft.color565(140, 140, 140), ILI9341_BLACK);
-  tft.setCursor(36, 190); tft.print("102");
-  tft.setCursor(42, 228); tft.print("52");
-  tft.setCursor(64, 240); tft.print("12AM   6AM   12PM   6PM");
+  for (int x = 66; x <= 210; x += 24) tft.drawLine(x, 158, x, 218, grade);
+  for (int y = 158; y <= 218; y += 20) tft.drawLine(66, y, 210, y, grade);
+  texto("102", 24, 166, 0, &FreeSansBold9pt7b, tft.color565(140, 140, 140));
+  texto("52", 30, 212, 0, &FreeSansBold9pt7b, tft.color565(140, 140, 140));
 
   // batimentos (curva decorativa)
   static const int ECG[25] = {0, 1, -2, 0, 1, 0, -18, 12, -6, 2, 0, 1, -1,
                               0, -14, 10, -4, 1, 0, -1, 1, -10, 7, -2, 0};
-  int px = 64, py = 214 - ECG[0];
+  int px = 66, py = 190 - ECG[0];
   for (int i = 1; i < 25; i++) {
-    int x = 64 + i * 6;
-    int y = 214 - ECG[i];
+    int x = 66 + i * 6;
+    int y = 190 - ECG[i];
     tft.drawLine(px, py, x, y, ILI9341_WHITE);
     px = x; py = y;
   }
+
+  texto("12AM   6AM   12PM   6PM", 12, 240, 0, &FreeSansBold9pt7b, tft.color565(140, 140, 140));
 }
 
 void desenhaWidgets() {
@@ -237,12 +240,10 @@ void desenhaWidgets() {
   tft.fillCircle(120, wy, 24, fundo);
   tft.drawCircle(120, wy, 19, ILI9341_WHITE);
   tft.drawCircle(120, wy, 18, ILI9341_WHITE);
-  tft.setTextSize(2);
-  tft.setTextColor(ILI9341_WHITE, fundo);
-  tft.setCursor(108, wy - 10);
-  tft.print("32");
+  texto("32", 120, wy + 2, 1, &FreeSansBold12pt7b, ILI9341_WHITE);
+  tft.setFont(NULL);
   tft.setTextSize(1);
-  tft.setTextColor(ILI9341_WHITE, fundo);
+  tft.setTextColor(ILI9341_WHITE);
   tft.setCursor(111, wy + 8);
   tft.print("AQI");
 
@@ -259,12 +260,7 @@ void desenhaWidgets() {
 }
 
 void desenhaHint() {
-  const char *h = "DESLIZE PARA CIMA";
-  int w = strlen(h) * 6;
-  tft.setTextSize(1);
-  tft.setTextColor(tft.color565(120, 120, 120), ILI9341_BLACK);
-  tft.setCursor((240 - w) / 2, 304);
-  tft.print(h);
+  texto("DESLIZE PARA CIMA", 120, 316, 1, &FreeSansBold9pt7b, tft.color565(120, 120, 120));
 }
 
 void desenhaTelaBloqueio() {
@@ -282,39 +278,25 @@ void desenhaTelaBloqueio() {
 void desenhaHoraHome() {
   char b[6];
   snprintf(b, sizeof(b), "%02d:%02d", hora, minuto);
-  tft.setTextSize(3);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(18, 22);
-  tft.print(b);
+  tft.fillRect(8, 20, 106, 40, ILI9341_BLACK);
+  texto(b, 18, 52, 0, &FreeSansBold18pt7b, ILI9341_WHITE);
 }
 
 void desenhaDataHome() {
   char b[16];
   snprintf(b, sizeof(b), "%s %02d", DOW[diaSemana()], dia);
-  int w = strlen(b) * 12;
-  tft.setTextSize(2);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(240 - 16 - w, 26);
-  tft.print(b);
+  tft.fillRect(122, 24, 118, 28, ILI9341_BLACK);
+  texto(b, 226, 48, 2, &FreeSansBold12pt7b, ILI9341_WHITE);
 }
 
 void desenhaHome() {
   tft.fillScreen(ILI9341_BLACK);
   desenhaHoraHome();
   desenhaDataHome();
-  tft.setTextSize(4);
-  tft.setTextColor(ILI9341_WHITE);
-  tft.setCursor(36, 118);
-  tft.print("blackOS");
-  tft.setTextSize(1);
-  tft.setTextColor(tft.color565(130, 130, 130));
-  tft.setCursor((240 - 18 * 6) / 2, 160);
-  tft.print("home v0.3 em breve");
-  tft.drawRoundRect(60, 236, 120, 40, 10, ILI9341_WHITE);
-  tft.setTextSize(2);
-  tft.setTextColor(ILI9341_WHITE, ILI9341_BLACK);
-  tft.setCursor(84, 248);
-  tft.print("TRANCA");
+  texto("blackOS", 120, 170, 1, &FreeSansBold24pt7b, ILI9341_WHITE);
+  texto("home v0.3 em breve", 120, 200, 1, &FreeSansBold9pt7b, tft.color565(130, 130, 130));
+  tft.drawRoundRect(56, 236, 128, 42, 10, ILI9341_WHITE);
+  texto("TRANCA", 120, 266, 1, &FreeSansBold12pt7b, ILI9341_WHITE);
   ultHora = hora; ultMin = minuto; ultDia = dia;
 }
 
@@ -364,6 +346,7 @@ void setup() {
   delay(200);
 
   // 2) pulso da palavra
+  tft.setFont(NULL);
   tft.fillRect(5, 100, 230, 52, ILI9341_BLACK);
   tft.setTextSize(5);
   tft.setTextColor(ILI9341_WHITE);
