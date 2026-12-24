@@ -62,9 +62,10 @@ bool temTouch = false;
 void texto(const char *s, int x, int y, int ancora, const GFXfont *f, uint16_t cor) {
   tft.setFont(f);
   tft.setTextSize(1);
-  int16_t bx, by, bw, bh;
+  int16_t bx, by;
+  uint16_t bw, bh;
   tft.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
-  int px = (ancora == 1) ? (x - bw / 2 - bx) : ((ancora == 2) ? (x - bw - bx) : (x - bx));
+  int px = (ancora == 1) ? (x - (int)bw / 2 - bx) : ((ancora == 2) ? (x - (int)bw - bx) : (x - bx));
   tft.setCursor(px, y);
   tft.setTextColor(cor);
   tft.print(s);
